@@ -1,0 +1,171 @@
+openapi: 3.0.3
+info:
+  title: PayFlow API
+  version: 0.1.0
+  description: Demonstration payment processing API with authentication, payments, refunds, audit logs, webhooks, rate limiting, and health checks.
+servers:
+  - url: http://localhost:3000
+paths:
+  /auth/register:
+    post:
+      summary: Register a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Registered
+  /auth/login:
+    post:
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Authenticated
+  /auth/profile:
+    get:
+      summary: Return current JWT subject
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+  /payments:
+    post:
+      summary: Create a payment
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePaymentRequest"
+      responses:
+        "201":
+          description: Created
+    get:
+      summary: List current user's payments
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Payment list
+  /payments/{id}:
+    get:
+      summary: Get a payment
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Payment
+  /refunds:
+    post:
+      summary: Create a refund
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRefundRequest"
+      responses:
+        "201":
+          description: Refund created
+  /refunds/{id}:
+    get:
+      summary: Get a refund
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Refund
+  /health:
+    get:
+      summary: Liveness check
+      responses:
+        "200":
+          description: Service is alive
+  /health/ready:
+    get:
+      summary: Readiness check
+      responses:
+        "200":
+          description: Dependencies are ready
+        "503":
+          description: A dependency is unavailable
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 10
+        role:
+          type: string
+          enum: [user, admin]
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    CreatePaymentRequest:
+      type: object
+      required: [amount, currency, reference]
+      properties:
+        amount:
+          type: number
+          minimum: 0.01
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+        reference:
+          type: string
+          minLength: 8
+          maxLength: 80
+    CreateRefundRequest:
+      type: object
+      required: [paymentId, amount]
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        amount:
+          type: number
+          minimum: 0.01
